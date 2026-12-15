@@ -1,8 +1,9 @@
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, OpenFlags};
 use serde_json::{json, Value};
 use std::error::Error;
-use std::fs;
-use std::path::PathBuf;
+use std::fs::{self, OpenOptions};
+use std::io::ErrorKind;
+use std::path::{Path, PathBuf};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 const PROBABILITY_TOLERANCE: f64 = 0.001;
@@ -24,12 +25,9 @@ struct ValidationCheck {
 }
 
 fn config_dir() -> Result<PathBuf, Box<dyn Error>> {
-    let home = std::env::var_os("HOME")
-        .ok_or("HOME directory is not set")?;
+    let home = std::env::var_os("HOME").ok_or("HOME directory is not set")?;
 
-    Ok(PathBuf::from(home)
-        .join(".config")
-        .join("jev-finance-demo"))
+    Ok(PathBuf::from(home).join(".config").join("jev-finance-demo"))
 }
 
 fn get_api_key() -> Result<String, Box<dyn Error>> {
@@ -44,6 +42,141 @@ fn get_api_key() -> Result<String, Box<dyn Error>> {
     Ok(key)
 }
 
+const DATABASE_SCHEMA_SQL: &str = r#"
+CREATE TABLE runs (
+    id                  INTEGER PRIMARY KEY,
+    experiment_label    TEXT NOT NULL,
+    case_id             TEXT,
+    started_at_unix_ms  INTEGER NOT NULL,
+    finished_at_unix_ms INTEGER,
+    api_elapsed_ms      INTEGER,
+    app_elapsed_ms      INTEGER,
+    status              TEXT NOT NULL
+                        CHECK (status IN (
+                            'in_progress',
+                            'success',
+                            'validation_failed',
+                            'api_error'
+                        )),
+    model               TEXT,
+    state               TEXT NOT NULL,
+    questions_json      TEXT NOT NULL,
+    request_count       INTEGER,
+    retry_count         INTEGER,
+    input_tokens        INTEGER,
+    output_tokens       INTEGER,
+    error_message       TEXT
+);
+
+CREATE TABLE answers (
+    id                  INTEGER PRIMARY KEY,
+    run_id              INTEGER NOT NULL,
+    question_id         TEXT NOT NULL,
+    question_type       TEXT NOT NULL
+                        CHECK (question_type IN ('Choice', 'Score', 'Noul')),
+    question_text       TEXT NOT NULL,
+    configuration_json  TEXT NOT NULL,
+    answer_json         TEXT NOT NULL,
+    FOREIGN KEY (run_id) REFERENCES runs(id) ON DELETE CASCADE,
+    UNIQUE (run_id, question_id)
+);
+
+CREATE TABLE validation_checks (
+    id          INTEGER PRIMARY KEY,
+    run_id      INTEGER NOT NULL,
+    check_name  TEXT NOT NULL,
+    passed      INTEGER NOT NULL CHECK (passed IN (0, 1)),
+    details     TEXT NOT NULL,
+    FOREIGN KEY (run_id) REFERENCES runs(id) ON DELETE CASCADE,
+    UNIQUE (run_id, check_name)
+);
+
+CREATE INDEX idx_runs_case_id ON runs(case_id);
+CREATE INDEX idx_runs_status ON runs(status);
+CREATE INDEX idx_answers_run_id ON answers(run_id);
+CREATE INDEX idx_validation_run_id ON validation_checks(run_id);
+"#;
+
+fn open_existing_database(path: &Path) -> Result<Connection, Box<dyn Error>> {
+    // Inspect the schema version through a read-only connection. An outdated
+    // database is rejected before it is ever opened for writing.
+    let check_connection = Connection::open_with_flags(
+        path,
+        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NOFOLLOW,
+    )?;
+
+    let schema_version: i64 =
+        check_connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
+
+    if schema_version != DATABASE_SCHEMA_VERSION {
+        return Err(format!(
+            "Database schema version {} found; version {} is required. \
+             This application does not migrate existing databases. \
+             Apply the appropriate manual SQL patch, then run the application again.",
+            schema_version, DATABASE_SCHEMA_VERSION
+        )
+        .into());
+    }
+
+    drop(check_connection);
+
+    // The schema version is correct. Open the database for normal use without
+    // executing any CREATE, ALTER, DROP, or other schema statements.
+    let connection = Connection::open_with_flags(
+        path,
+        OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NOFOLLOW,
+    )?;
+
+    connection.pragma_update(None, "foreign_keys", "ON")?;
+
+    // Enforce private permissions only after the existing schema is accepted.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(path, fs::Permissions::from_mode(0o600))?;
+    }
+
+    Ok(connection)
+}
+
+fn create_new_database(path: &Path) -> Result<Connection, Box<dyn Error>> {
+    // The file was atomically created with create_new(true), so it did not
+    // exist before this function was called. Initialise the complete schema
+    // and schema version in one transaction.
+    let creation_result = (|| -> Result<Connection, Box<dyn Error>> {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(path, fs::Permissions::from_mode(0o600))?;
+        }
+
+        let mut connection = Connection::open_with_flags(
+            path,
+            OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NOFOLLOW,
+        )?;
+
+        let transaction = connection.transaction()?;
+        transaction.execute_batch(DATABASE_SCHEMA_SQL)?;
+        transaction.execute_batch(&format!(
+            "PRAGMA user_version = {};",
+            DATABASE_SCHEMA_VERSION
+        ))?;
+        transaction.commit()?;
+
+        connection.pragma_update(None, "foreign_keys", "ON")?;
+
+        Ok(connection)
+    })();
+
+    if creation_result.is_err() {
+        // Do not leave a partially initialised file that would be mistaken
+        // for an existing database on the next run.
+        let _ = fs::remove_file(path);
+    }
+
+    creation_result
+}
+
 fn open_database() -> Result<(Connection, PathBuf), Box<dyn Error>> {
     let directory = config_dir()?;
     fs::create_dir_all(&directory)?;
@@ -56,102 +189,26 @@ fn open_database() -> Result<(Connection, PathBuf), Box<dyn Error>> {
     }
 
     let path = directory.join("experiments.sqlite3");
-    let database_existed = path.exists();
-    let connection = Connection::open(&path)?;
-    connection.pragma_update(None, "foreign_keys", "ON")?;
 
-    connection.execute_batch(
-        "CREATE TABLE IF NOT EXISTS runs (
-            id                  INTEGER PRIMARY KEY,
-            experiment_label    TEXT NOT NULL,
-            case_id             TEXT,
-            started_at_unix_ms  INTEGER NOT NULL,
-            finished_at_unix_ms INTEGER,
-            api_elapsed_ms      INTEGER,
-            app_elapsed_ms      INTEGER,
-            status              TEXT NOT NULL
-                                CHECK (status IN (
-                                    'in_progress',
-                                    'success',
-                                    'validation_failed',
-                                    'api_error'
-                                )),
-            model               TEXT,
-            state               TEXT NOT NULL,
-            questions_json      TEXT NOT NULL,
-            request_count       INTEGER,
-            retry_count         INTEGER,
-            input_tokens        INTEGER,
-            output_tokens       INTEGER,
-            error_message       TEXT
-        );
+    // create_new(true) atomically distinguishes a new database from an
+    // existing file. It never opens or truncates an existing database.
+    let mut options = OpenOptions::new();
+    options.write(true).create_new(true);
 
-        CREATE TABLE IF NOT EXISTS answers (
-            id                  INTEGER PRIMARY KEY,
-            run_id              INTEGER NOT NULL,
-            question_id         TEXT NOT NULL,
-            question_type       TEXT NOT NULL
-                                CHECK (question_type IN ('Choice', 'Score', 'Noul')),
-            question_text       TEXT NOT NULL,
-            configuration_json TEXT NOT NULL,
-            answer_json         TEXT NOT NULL,
-            FOREIGN KEY (run_id) REFERENCES runs(id) ON DELETE CASCADE,
-            UNIQUE (run_id, question_id)
-        );
-
-        CREATE TABLE IF NOT EXISTS validation_checks (
-            id          INTEGER PRIMARY KEY,
-            run_id      INTEGER NOT NULL,
-            check_name  TEXT NOT NULL,
-            passed      INTEGER NOT NULL CHECK (passed IN (0, 1)),
-            details     TEXT NOT NULL,
-            FOREIGN KEY (run_id) REFERENCES runs(id) ON DELETE CASCADE,
-            UNIQUE (run_id, check_name)
-        );
-
-        CREATE INDEX IF NOT EXISTS idx_runs_case_id
-            ON runs(case_id);
-        CREATE INDEX IF NOT EXISTS idx_runs_status
-            ON runs(status);
-        CREATE INDEX IF NOT EXISTS idx_answers_run_id
-            ON answers(run_id);
-        CREATE INDEX IF NOT EXISTS idx_validation_run_id
-            ON validation_checks(run_id);
-
-        "
-    )?;
-
-    // A new database is created using the complete current schema above.
-    // Existing databases are never modified automatically. They must be
-    // patched manually before the application accepts the new schema.
-    let schema_version: i64 = connection.pragma_query_value(
-        None,
-        "user_version",
-        |row| row.get(0),
-    )?;
-
-    if !database_existed {
-        connection.pragma_update(
-            None,
-            "user_version",
-            DATABASE_SCHEMA_VERSION,
-        )?;
-    } else if schema_version != DATABASE_SCHEMA_VERSION {
-        return Err(format!(
-            "Database schema version {} found; version {} is required. \
-             This application does not migrate existing databases automatically. \
-             Apply the manual SQL patch, then run the application again.",
-            schema_version,
-            DATABASE_SCHEMA_VERSION
-        ).into());
-    }
-
-    // Restrict access to the database file. The parent directory is mode 0700.
     #[cfg(unix)]
     {
-        use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(&path, fs::Permissions::from_mode(0o600))?;
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
     }
+
+    let connection = match options.open(&path) {
+        Ok(file) => {
+            drop(file);
+            create_new_database(&path)?
+        }
+        Err(error) if error.kind() == ErrorKind::AlreadyExists => open_existing_database(&path)?,
+        Err(error) => return Err(error.into()),
+    };
 
     Ok((connection, path))
 }
@@ -176,12 +233,7 @@ fn insert_run(
             state,
             questions_json
         ) VALUES (?1, ?2, 'in_progress', ?3, ?4)",
-        params![
-            experiment_label,
-            started_at_unix_ms,
-            state,
-            questions_json
-        ],
+        params![experiment_label, started_at_unix_ms, state, questions_json],
     )?;
 
     Ok(connection.last_insert_rowid())
@@ -290,10 +342,7 @@ fn valid_probability(value: f64) -> bool {
     value.is_finite() && (0.0..=1.0).contains(&value)
 }
 
-fn valid_distribution(
-    values: impl IntoIterator<Item = f64>,
-    expected_count: usize,
-) -> bool {
+fn valid_distribution(values: impl IntoIterator<Item = f64>, expected_count: usize) -> bool {
     let values: Vec<f64> = values.into_iter().collect();
 
     if values.len() != expected_count {
@@ -314,11 +363,7 @@ fn add_check(
     passed: bool,
     details: impl Into<String>,
 ) {
-    println!(
-        "[{}] {}",
-        if passed { "PASS" } else { "FAIL" },
-        name
-    );
+    println!("[{}] {}", if passed { "PASS" } else { "FAIL" }, name);
 
     checks.push(ValidationCheck {
         name: name.to_string(),
@@ -351,8 +396,7 @@ Management reduced its full-year revenue guidance by 6%.";
     println!("\nState:\n{}", state);
 
     // Define Choice question and alternatives.
-    let choice_question =
-        "Classify the company's overall financial outlook.";
+    let choice_question = "Classify the company's overall financial outlook.";
 
     let choice_options = [
         (
@@ -370,8 +414,7 @@ Management reduced its full-year revenue guidance by 6%.";
     ];
 
     // Define Score question and ordered levels.
-    let score_question =
-        "Assess the severity of the adverse financial developments.";
+    let score_question = "Assess the severity of the adverse financial developments.";
 
     let score_levels = [
         "Minor: adverse information has limited significance.",
@@ -423,18 +466,9 @@ Management reduced its full-year revenue guidance by 6%.";
 
     // Construct one request containing all three question types.
     let questions = Questions::new()
-        .with(
-            "outlook",
-            Choice::new(choice_question, choice_options),
-        )
-        .with(
-            "severity",
-            Score::new(score_question, score_levels),
-        )
-        .with(
-            "guidance",
-            Noul::new(noul_question),
-        );
+        .with("outlook", Choice::new(choice_question, choice_options))
+        .with("severity", Score::new(score_question, score_levels))
+        .with("guidance", Noul::new(noul_question));
 
     println!("\nChoice question: {}", choice_question);
     for (label, description) in &choice_options {
@@ -485,11 +519,7 @@ Management reduced its full-year revenue guidance by 6%.";
                 &[],
             )?;
 
-            let app_elapsed_ms = record_app_elapsed(
-                &connection,
-                run_id,
-                &app_timer,
-            )?;
+            let app_elapsed_ms = record_app_elapsed(&connection, run_id, &app_timer)?;
             eprintln!("Application elapsed time: {} ms", app_elapsed_ms);
 
             return Err(format!("Jev API request failed: {}", error_message).into());
@@ -552,11 +582,7 @@ Management reduced its full-year revenue guidance by 6%.";
             &checks,
         )?;
 
-        let app_elapsed_ms = record_app_elapsed(
-            &connection,
-            run_id,
-            &app_timer,
-        )?;
+        let app_elapsed_ms = record_app_elapsed(&connection, run_id, &app_timer)?;
         eprintln!("Application elapsed time: {} ms", app_elapsed_ms);
 
         return Err(error_message.into());
@@ -602,11 +628,10 @@ Management reduced its full-year revenue guidance by 6%.";
         format!("selected={}", choice_answer.choice),
     );
 
-    let choice_keys_valid =
-        choice_answer.probabilities.len() == choice_options.len()
-        && choice_options.iter().all(|(label, _)| {
-            choice_answer.probabilities.contains_key(*label)
-        });
+    let choice_keys_valid = choice_answer.probabilities.len() == choice_options.len()
+        && choice_options
+            .iter()
+            .all(|(label, _)| choice_answer.probabilities.contains_key(*label));
 
     let choice_distribution_valid = choice_keys_valid
         && valid_distribution(
@@ -619,7 +644,11 @@ Management reduced its full-year revenue guidance by 6%.";
         &mut checks,
         "Choice probabilities are complete and sum to approximately one",
         choice_distribution_valid,
-        format!("count={}, sum={:.6}", choice_answer.probabilities.len(), choice_sum),
+        format!(
+            "count={}, sum={:.6}",
+            choice_answer.probabilities.len(),
+            choice_sum
+        ),
     );
 
     let choice_selected_is_highest = choice_answer
@@ -650,13 +679,18 @@ Management reduced its full-year revenue guidance by 6%.";
     );
 
     // Score: check scale coverage, range, distribution, and confidence.
-    let score_level_keys_valid =
-        score_answer.legend.len() == score_levels.len()
+    let score_level_keys_valid = score_answer.legend.len() == score_levels.len()
         && score_answer.probabilities.len() == score_levels.len()
         && (0..score_levels.len()).all(|index| {
             let expected_key = index.to_string();
-            score_answer.legend.keys().any(|key| key.to_string() == expected_key)
-                && score_answer.probabilities.keys().any(|key| key.to_string() == expected_key)
+            score_answer
+                .legend
+                .keys()
+                .any(|key| key.to_string() == expected_key)
+                && score_answer
+                    .probabilities
+                    .keys()
+                    .any(|key| key.to_string() == expected_key)
         });
 
     add_check(
@@ -680,7 +714,10 @@ Management reduced its full-year revenue guidance by 6%.";
         &mut checks,
         "Score is within the defined scale",
         score_value_valid,
-        format!("score={:.6}, allowed_range=0..={:.1}", score_answer.score, maximum_score),
+        format!(
+            "score={:.6}, allowed_range=0..={:.1}",
+            score_answer.score, maximum_score
+        ),
     );
 
     let score_distribution_valid = score_level_keys_valid
@@ -694,7 +731,11 @@ Management reduced its full-year revenue guidance by 6%.";
         &mut checks,
         "Score probabilities are complete and sum to approximately one",
         score_distribution_valid,
-        format!("count={}, sum={:.6}", score_answer.probabilities.len(), score_sum),
+        format!(
+            "count={}, sum={:.6}",
+            score_answer.probabilities.len(),
+            score_sum
+        ),
     );
 
     add_check(
@@ -804,11 +845,7 @@ Management reduced its full-year revenue guidance by 6%.";
         &checks,
     )?;
 
-    let app_elapsed_ms = record_app_elapsed(
-        &connection,
-        run_id,
-        &app_timer,
-    )?;
+    let app_elapsed_ms = record_app_elapsed(&connection, run_id, &app_timer)?;
 
     if !validation_passed {
         return Err("One or more response validation checks failed".into());

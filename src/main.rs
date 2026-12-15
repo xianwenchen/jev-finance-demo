@@ -251,6 +251,32 @@ fn valid_identifier(value: &str) -> bool {
     })
 }
 
+fn valid_iso_date(date: &str) -> bool {
+    let bytes = date.as_bytes();
+    if bytes.len() != 10
+        || bytes[4] != b'-'
+        || bytes[7] != b'-'
+        || !bytes.iter().enumerate().all(|(i, b)| i == 4 || i == 7 || b.is_ascii_digit())
+    {
+        return false;
+    }
+
+    let year = match date[0..4].parse::<u32>() { Ok(v) => v, Err(_) => return false };
+    let month = match date[5..7].parse::<u32>() { Ok(v) => v, Err(_) => return false };
+    let day = match date[8..10].parse::<u32>() { Ok(v) => v, Err(_) => return false };
+
+    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    let days_in_month = match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 if leap => 29,
+        2 => 28,
+        _ => return false,
+    };
+
+    day >= 1 && day <= days_in_month
+}
+
 fn optional_criteria_string(
     criteria: Option<&Value>,
     key: &str,
@@ -316,6 +342,11 @@ fn parse_question(value: &Value, seen_ids: &mut HashSet<String>) -> Result<CaseQ
         }
         "noul" => {
             let criteria = value.get("criteria");
+            if let Some(criteria_value) = criteria {
+                if !criteria_value.is_object() {
+                    return Err(format!("Noul question '{}' criteria must be a JSON object", id).into());
+                }
+            }
             QuestionKind::Noul {
                 yes: optional_criteria_string(criteria, "yes", &id)?,
                 no: optional_criteria_string(criteria, "no", &id)?,
@@ -348,6 +379,11 @@ fn load_case(case_id: &str) -> Result<TestCase, Box<dyn Error>> {
         return Err(format!("Unsupported case category: {}", category).into());
     }
 
+    let reference_date = required_string(&value, "reference_date")?.to_string();
+    if !valid_iso_date(&reference_date) {
+        return Err("reference_date must be a valid calendar date in YYYY-MM-DD format".into());
+    }
+
     let source_url = match value.get("source_url") {
         None | Some(Value::Null) => None,
         Some(Value::String(url)) if !url.trim().is_empty() => Some(url.clone()),
@@ -377,7 +413,7 @@ fn load_case(case_id: &str) -> Result<TestCase, Box<dyn Error>> {
         case_id: parsed_id,
         category,
         entity: required_string(&value, "entity")?.to_string(),
-        reference_date: required_string(&value, "reference_date")?.to_string(),
+        reference_date,
         source_name: required_string(&value, "source_name")?.to_string(),
         source_url,
         source_data,
@@ -388,6 +424,37 @@ fn load_case(case_id: &str) -> Result<TestCase, Box<dyn Error>> {
     })
 }
 
+fn discover_case_ids() -> Result<Vec<String>, Box<dyn Error>> {
+    let directory = data_dir();
+    if !directory.is_dir() {
+        return Ok(Vec::new());
+    }
+
+    let mut ids = Vec::new();
+    for entry in fs::read_dir(&directory)? {
+        let path = entry?.path();
+
+        // Only regular JSON files directly inside data/ are cases.
+        if !path.is_file() || path.extension().and_then(|ext| ext.to_str()) != Some("json") {
+            continue;
+        }
+
+        let Some(stem) = path.file_stem().and_then(|name| name.to_str()) else {
+            continue;
+        };
+
+        // Underscore-prefixed files are templates or supporting files.
+        if stem.starts_with('_') {
+            continue;
+        }
+
+        ids.push(stem.to_string());
+    }
+
+    ids.sort();
+    Ok(ids)
+}
+
 fn list_cases() -> Result<(), Box<dyn Error>> {
     let directory = data_dir();
     if !directory.is_dir() {
@@ -395,24 +462,14 @@ fn list_cases() -> Result<(), Box<dyn Error>> {
         return Ok(());
     }
 
-    let mut ids = Vec::new();
-    for entry in fs::read_dir(&directory)? {
-        let path = entry?.path();
-        if path.extension().and_then(|ext| ext.to_str()) != Some("json") {
-            continue;
-        }
-        let Some(stem) = path.file_stem().and_then(|name| name.to_str()) else { continue };
-        if !stem.starts_with('_') {
-            ids.push(stem.to_string());
-        }
-    }
-    ids.sort();
-
+    let ids = discover_case_ids()?;
     if ids.is_empty() {
         println!("No case files found in {}", directory.display());
     } else {
         println!("Available cases in {}:", directory.display());
-        for id in ids { println!("  {}", id); }
+        for id in ids {
+            println!("  {}", id);
+        }
     }
     Ok(())
 }
@@ -743,8 +800,14 @@ fn print_usage() {
     println!("\nUsage:");
     println!("  jev-finance-demo CASE_ID");
     println!("  jev-finance-demo --list");
-    println!("\nCase files are loaded from the project's data/ directory as CASE_ID.json.");
+    println!("  jev-finance-demo --all");
+    println!("\nCase files are read from the project's data/ directory as CASE_ID.json.");
+    println!("Only regular .json files directly inside data/ are considered.");
+    println!("Files whose names start with '_' are excluded from --list and --all.");
+    println!("The --all option runs cases sequentially in filename order.");
     println!("Example: cargo run --release -- N01");
+    println!("         cargo run --release -- --list");
+    println!("         cargo run --release -- --all");
 }
 
 fn run_case(case_id: &str) -> Result<(), Box<dyn Error>> {
@@ -820,6 +883,67 @@ fn run_case(case_id: &str) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
+fn run_all_cases() -> Result<(), Box<dyn Error>> {
+    let directory = data_dir();
+    if !directory.is_dir() {
+        return Err(format!("Data directory does not exist: {}", directory.display()).into());
+    }
+
+    let case_ids = discover_case_ids()?;
+    if case_ids.is_empty() {
+        println!("No case files found in {}", directory.display());
+        return Ok(());
+    }
+
+    println!(
+        "Running {} case(s) sequentially from {}.",
+        case_ids.len(),
+        directory.display()
+    );
+    println!("Underscore-prefixed files are excluded.\n");
+
+    let total = case_ids.len();
+    let mut succeeded = 0usize;
+    let mut failed: Vec<(String, String)> = Vec::new();
+
+    for (index, case_id) in case_ids.iter().enumerate() {
+        println!(
+            "\n==================== [{}/{}] {} ====================",
+            index + 1,
+            total,
+            case_id
+        );
+
+        match run_case(case_id) {
+            Ok(()) => {
+                succeeded += 1;
+                println!("\nCase {} completed successfully.", case_id);
+            }
+            Err(error) => {
+                let message = error.to_string();
+                eprintln!("\nCase {} failed: {}", case_id, message);
+                failed.push((case_id.clone(), message));
+            }
+        }
+    }
+
+    println!("\n==================== Batch summary ====================");
+    println!("Cases discovered: {}", total);
+    println!("Succeeded: {}", succeeded);
+    println!("Failed: {}", failed.len());
+
+    if !failed.is_empty() {
+        println!("\nFailed cases:");
+        for (case_id, message) in &failed {
+            println!("  {}: {}", case_id, message);
+        }
+        return Err(format!("{} of {} case(s) failed", failed.len(), total).into());
+    }
+
+    println!("All cases completed successfully.");
+    Ok(())
+}
+
 fn main() -> Result<(), Box<dyn Error>> {
     let args: Vec<String> = env::args().skip(1).collect();
     match args.as_slice() {
@@ -828,6 +952,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             Ok(())
         }
         [flag] if flag == "--list" => list_cases(),
+        [flag] if flag == "--all" => run_all_cases(),
         [case_id] => run_case(case_id),
         [] => {
             print_usage();
@@ -836,7 +961,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
         _ => {
             print_usage();
-            Err("Expected one case ID or --list".into())
+            Err("Expected one case ID, --list, or --all".into())
         }
     }
 }

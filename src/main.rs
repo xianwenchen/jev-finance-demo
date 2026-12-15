@@ -28,16 +28,27 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Minimal test data.
     let state = "This is a connection test.";
+    println!("State: {}", state);
 
     // One simple test question.
+    let question =
+	"Does the state describe a connection test?";
+
     let questions = Questions::new()
-        .with(
-            "connection_test",
-            Noul::new("Does the state describe a connection test?"),
-        );
+	.with(
+	    "connection_test",
+	    Noul::new(question),
+	);
+
+    // Print the submitted question.
+    println!("Question: {}", question);
 
     // Send request to Jev.
     let response = client.ask(&state, &questions)?;
+
+    // Print the response.
+    println!("Response:");
+    println!("{:#?}", response.noul("connection_test"));
 
     // Report successful communication.
     println!("Jev API request successful.");

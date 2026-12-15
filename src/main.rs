@@ -1,6 +1,4 @@
-use typesafe_jev::{
-    Choice, Client, Config, Noul, Questions, Score,
-};
+use typesafe_jev::{Client, Config, Noul, Questions};
 use std::fs;
 use std::path::PathBuf;
 
@@ -22,54 +20,33 @@ fn get_api_key() -> Result<String, Box<dyn std::error::Error>> {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // Read API key.
     let api_key = get_api_key()?;
 
+    // Initialise Jev client.
     let client = Client::new(&api_key, Config::default())?;
 
-    let state = r#"
-        Revenue increased by 8%.
-        Earnings per share missed analyst expectations by 12%.
-        Management reduced annual revenue guidance by 6%.
-    "#;
+    // Minimal test data.
+    let state = "This is a connection test.";
 
+    // One simple test question.
     let questions = Questions::new()
         .with(
-            "outlook",
-            Choice::new(
-                "Classify the company's financial outlook.",
-                [
-                    ("positive", "Predominantly positive"),
-                    ("mixed", "Mixed developments"),
-                    ("negative", "Predominantly negative"),
-                ],
-            ),
-        )
-        .with(
-            "severity",
-            Score::new(
-                "Assess the severity of the financial deterioration.",
-                ["Minor", "Moderate", "Severe"],
-            ),
-        )
-        .with(
-            "guidance",
-            Noul::new(
-                "Does the announcement explicitly report a reduction in revenue guidance?",
-            ),
+            "connection_test",
+            Noul::new("Does the state describe a connection test?"),
         );
 
-    let response = client.ask(state, &questions)?;
+    // Send request to Jev.
+    let response = client.ask(&state, &questions)?;
 
+    // Report successful communication.
+    println!("Jev API request successful.");
     println!("Model: {}", response.model);
 
-    println!("{:#?}", response.choice("outlook"));
-    println!("{:#?}", response.score("severity"));
-    println!("{:#?}", response.noul("guidance"));
+    let usage = client.usage();
 
-    println!(
-        "Input tokens: {}",
-        client.usage().input_tokens()
-    );
+    println!("Requests: {}", usage.requests());
+    println!("Input tokens: {}", usage.input_tokens());
 
     Ok(())
 }

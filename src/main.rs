@@ -44,11 +44,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("Question: {}", question);
 
     // Send request to Jev.
-    let response = client.ask(&state, &questions)?;
+    let response = client.ask(state, &questions)?;
+
+    // Check if the response was ok.
+    let answer = response
+	.noul("connection_test")
+	.ok_or("Jev response did not contain the expected answer")?;
 
     // Print the response.
-    println!("Response:");
-    println!("{:#?}", response.noul("connection_test"));
+    println!("Response: P(yes) = {:.3}", answer.noul);
 
     // Report successful communication.
     println!("Jev API request successful.");

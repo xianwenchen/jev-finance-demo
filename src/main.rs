@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 const PROBABILITY_TOLERANCE: f64 = 0.001;
-const DATABASE_SCHEMA_VERSION: i64 = 2;
+const DATABASE_SCHEMA_VERSION: i64 = 4;
 const EXPERIMENT_LABEL: &str = "integration_question_types";
 
 struct AnswerRecord {
@@ -43,6 +43,27 @@ fn get_api_key() -> Result<String, Box<dyn Error>> {
 }
 
 const DATABASE_SCHEMA_SQL: &str = r#"
+CREATE TABLE test_cases (
+    case_id                     TEXT NOT NULL PRIMARY KEY,
+    category                    TEXT NOT NULL
+                                CHECK (category IN (
+                                    'news_announcement',
+                                    'financial_statement',
+                                    'market_indicator'
+                                )),
+    entity                      TEXT NOT NULL,
+    reference_date              TEXT NOT NULL,
+    source_name                 TEXT NOT NULL,
+    source_url                  TEXT,
+    source_data_json            TEXT NOT NULL
+                                CHECK (json_valid(source_data_json)),
+    state                       TEXT NOT NULL,
+    reference_assessment_json   TEXT NOT NULL
+                                CHECK (json_valid(reference_assessment_json)),
+    reference_rationale         TEXT NOT NULL,
+    created_at_unix_ms          INTEGER NOT NULL
+);
+
 CREATE TABLE runs (
     id                  INTEGER PRIMARY KEY,
     experiment_label    TEXT NOT NULL,
@@ -65,7 +86,11 @@ CREATE TABLE runs (
     retry_count         INTEGER,
     input_tokens        INTEGER,
     output_tokens       INTEGER,
-    error_message       TEXT
+    error_message       TEXT,
+    FOREIGN KEY (case_id)
+        REFERENCES test_cases(case_id)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT
 );
 
 CREATE TABLE answers (

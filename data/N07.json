@@ -1,0 +1,104 @@
+{
+  "case_id": "N07",
+  "category": "news_announcement",
+  "entity": "Berkshire Hathaway Inc. (BRK.B)",
+  "reference_date": "2026-12-01",
+  "forecast_as_of": "2026-12-01T18:01:00-05:00",
+  "source_name": "Berkshire Hathaway announcement of Warren E. Buffett's death and prior succession arrangements",
+  "source_url": "https://www.berkshirehathaway.com/news/dec0126.pdf",
+  "source_data": {
+    "event": {
+      "description": "Berkshire Hathaway announced that Warren E. Buffett, its Chairman Emeritus, had died.",
+      "announcement_date": "2026-12-01",
+      "age": 96
+    },
+    "succession_context": {
+      "ceo_transition": {
+        "description": "Gregory E. Abel became Berkshire Hathaway's Chief Executive Officer.",
+        "effective_date": "2026-01-01"
+      },
+      "chairman_transition": {
+        "description": "Warren E. Buffett became Chairman Emeritus and remained a director. The Board elected Howard G. Buffett Chairman of the Board.",
+        "effective_date": "2026-09-18"
+      }
+    },
+    "announcement_timing": {
+      "distribution_timestamp": "2026-12-01T18:01:00-05:00",
+      "time_zone": "America/New_York",
+      "distribution_timestamp_verification": "corroborated_by_syndicated_copy",
+      "description": "The supplied distribution time is after the 1 December 2026 regular US equity market close. It is used as the retrospective information cutoff, not as the time a model was run. The close-to-close target includes both overnight repricing and trading during the 2 December 2026 regular session.",
+      "timestamp_source_url": "https://www.businesswire.com/news/home/20261201817704/en/Berkshire-Hathaway-Announces-the-Passing-of-Warren-E.-Buffett-its-Chairman-Emeritus"
+    },
+    "sources": [
+      {
+        "source_type": "primary_company_announcement",
+        "title": "Berkshire Hathaway Announces the Passing of Warren E. Buffett, its Chairman Emeritus",
+        "date": "2026-12-01",
+        "url": "https://www.berkshirehathaway.com/news/dec0126.pdf"
+      },
+      {
+        "source_type": "primary_company_announcement",
+        "title": "Warren E. Buffett Becomes Chairman Emeritus, Remains Director; Howard G. Buffett Elected Chairman",
+        "date": "2026-09-18",
+        "url": "https://www.berkshirehathaway.com/news/sep1826.pdf"
+      },
+      {
+        "source_type": "primary_company_filing",
+        "title": "Berkshire Hathaway 2026 Proxy Statement",
+        "date": "2026",
+        "url": "https://www.berkshirehathaway.com/meet01/2026proxystatement.pdf"
+      },
+      {
+        "source_type": "announcement_distribution_timestamp",
+        "title": "Berkshire Hathaway announcement distributed through Business Wire",
+        "date": "2026-12-01",
+        "published_at": "2026-12-01T18:01:00-05:00",
+        "url": "https://www.businesswire.com/news/home/20261201817704/en/Berkshire-Hathaway-Announces-the-Passing-of-Warren-E.-Buffett-its-Chairman-Emeritus"
+      }
+    ],
+    "retrieved_at": "2026-12-16"
+  },
+  "state": "At 18:01 Eastern Time on 1 December 2026, after the regular US equity market had closed, Berkshire Hathaway announced that Warren E. Buffett, its Chairman Emeritus, had died at age 96. Gregory E. Abel had become Chief Executive Officer on 1 January 2026. On 18 September 2026, Buffett had become Chairman Emeritus and remained a director, while the Board elected Howard G. Buffett Chairman of the Board.",
+  "reference_assessment": {},
+  "reference_rationale": "Realized prices, returns, and reference labels are maintained separately. Only the state and questions are supplied to Jev. This is a retrospective case: excluding realized outcomes from the request does not rule out prior model knowledge of the outcome.",
+  "questions": [
+    {
+      "id": "market_reaction_forecast",
+      "type": "choice",
+      "text": "Using only the supplied state, predict BRK.B's performance relative to the S&P 500 from the 1 December 2026 regular market close to the 2 December 2026 regular market close. Define relative return as BRK.B's percentage price return minus the S&P 500 price index's percentage change over the same interval, expressed in percentage points.",
+      "options": [
+        {
+          "label": "outperform",
+          "description": "Relative return is greater than +0.50 percentage points."
+        },
+        {
+          "label": "in_line",
+          "description": "Relative return is between -0.50 and +0.50 percentage points, inclusive."
+        },
+        {
+          "label": "underperform",
+          "description": "Relative return is less than -0.50 percentage points."
+        }
+      ]
+    },
+    {
+      "id": "reaction_magnitude_forecast",
+      "type": "score",
+      "text": "Using only the supplied state, predict the absolute magnitude of BRK.B's relative return from the 1 December 2026 regular market close to the 2 December 2026 regular market close. Define relative return as BRK.B's percentage price return minus the S&P 500 price index's percentage change over the same interval, expressed in percentage points. Ignore the direction of the difference.",
+      "levels": [
+        "Low: absolute relative return is no more than 0.50 percentage points.",
+        "Moderate: absolute relative return is greater than 0.50 but less than 1.50 percentage points.",
+        "High: absolute relative return is at least 1.50 percentage points."
+      ]
+    },
+    {
+      "id": "outperformance_forecast",
+      "type": "noul",
+      "text": "Using only the supplied state, estimate the probability that BRK.B's percentage price return from the 1 December 2026 regular market close to the 2 December 2026 regular market close exceeds the S&P 500 price index's percentage change over the same interval by any amount.",
+      "criteria": {
+        "yes": "BRK.B's percentage price return is strictly greater than the S&P 500 price index's percentage change.",
+        "no": "BRK.B's percentage price return is less than or equal to the S&P 500 price index's percentage change."
+      }
+    }
+  ]
+}

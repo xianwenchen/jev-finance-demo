@@ -1,0 +1,248 @@
+{
+  "case_id": "N13",
+  "category": "news_announcement",
+  "event_category": "executive_changes_and_corporate_governance",
+  "entity": "NVIDIA Corporation (NVDA)",
+  "reference_date": "2026-11-12",
+  "source_name": "NVIDIA announcement of Jensen Huang's resignation as President, CEO, and Board director",
+  "source_url": "https://nvidianews.nvidia.com/news/nvidia-announces-ceo-transition",
+  "source_data": {
+    "event": {
+      "description": "NVIDIA announced that Jensen Huang had resigned as President, Chief Executive Officer, and a member of the Board of Directors, effective immediately.",
+      "announcement_date": "2026-11-12",
+      "announcement_time": "08:48 ET",
+      "board_decision_date": "2026-11-11",
+      "board_decision_date_verification": "The date is stated in NVIDIA's Form 8-K, which was accepted by the SEC at 08:52:41 ET on 12 November 2026. The filing post-dates the model information cutoff and is used only for retrospective verification.",
+      "public_reason_disclosed_in_announcement": false,
+      "reason_note": "The 12 November press release did not state why Huang resigned. A later SEC filing dated 7 December 2026 stated that the resignation was due to violations of NVIDIA's Code of Conduct and Conflict of Interest Policy. That later disclosure is excluded from the model input because it was unavailable at the forecast cutoff."
+    },
+    "succession_context": {
+      "interim_ceo": {
+        "description": "Colette M. Kress, NVIDIA's Executive Vice President and Chief Financial Officer, was appointed interim Chief Executive Officer. She was to retain her CFO responsibilities while serving as interim CEO.",
+        "announcement_date": "2026-11-12"
+      },
+      "permanent_search": {
+        "description": "The Board stated that it was initiating a search for a permanent Chief Executive Officer and would consider internal and external candidates.",
+        "status": "initiated"
+      },
+      "board_chair": {
+        "description": "Harvey C. Jones was appointed Chair of the Board, described by NVIDIA as its first-ever Board chair.",
+        "announcement_date": "2026-11-12"
+      }
+    },
+    "pre_announcement_context": {
+      "board_investigation": {
+        "date": "2026-11-08",
+        "description": "NVIDIA's Board stated that it was initiating an independent investigation in light of recent reporting that founder and CEO Jensen Huang had been the target of a foreign-intelligence effort. The investigation was to be overseen by a committee of independent directors assisted by outside independent counsel. The Board stated that it had no reason to believe that national security or NVIDIA secrets had been compromised, and that Huang supported the review and would cooperate.",
+        "source_url": "https://nvidianews.nvidia.com/news/statement-from-nvidia-board-of-directors"
+      },
+      "ceo_message": {
+        "date": "2026-11-08",
+        "description": "In a message published by NVIDIA, Huang apologized for infidelity and the harm caused to his family and colleagues. He stated that he supported the Board's investigation and would cooperate with it.",
+        "source_url": "https://nvidianews.nvidia.com/news/a-message-to-our-company"
+      },
+      "corporate_structure_and_ownership": {
+        "description": "A Reuters report published on 9 November 2026 stated that more than 60 executives reported directly to Huang; that he held approximately 3.6% of NVIDIA's shares without special voting shares; and that NVIDIA had not publicly disclosed a succession plan. These are attributed background observations, not statements made in the 12 November resignation announcement.",
+        "source_url": "https://www.reuters.com/business/media-telecom/no-ordinary-ceo-why-ai-race-cannot-do-without-nvidias-jensen-huang-2026-11-09/"
+      }
+    },
+    "announcement_timing": {
+      "distribution_timestamp": "2026-11-12T08:48:00-05:00",
+      "time_zone": "America/New_York",
+      "distribution_timestamp_verification": "The NVIDIA press release syndicated through GlobeNewswire displays 12 November 2026, 08:48 ET.",
+      "timestamp_source_url": "https://www.globenewswire.com/news-release/2026/11/12/3401635/0/en/nvidia-announces-ceo-transition.html",
+      "forecast_cutoff": "2026-11-12T08:49:00-05:00",
+      "cutoff_rationale": "The NVIDIA announcement was distributed at 08:48 ET. The cutoff is set at 08:49 ET, one minute after the displayed publication minute, so the announcement is treated as available to the evaluator. The SEC Form 8-K was accepted at 08:52:41 ET and is therefore used only for retrospective verification, not as information available at the cutoff."
+    },
+    "sources": [
+      {
+        "source_type": "primary_company_announcement",
+        "title": "NVIDIA Announces CEO Transition",
+        "date": "2026-11-12",
+        "published_at": "2026-11-12T08:48:00-05:00",
+        "url": "https://nvidianews.nvidia.com/news/nvidia-announces-ceo-transition",
+        "available_by_forecast_cutoff": true
+      },
+      {
+        "source_type": "announcement_distribution_record",
+        "title": "NVIDIA Announces CEO Transition",
+        "date": "2026-11-12",
+        "published_at": "2026-11-12T08:48:00-05:00",
+        "url": "https://www.globenewswire.com/news-release/2026/11/12/3401635/0/en/nvidia-announces-ceo-transition.html",
+        "available_by_forecast_cutoff": true,
+        "use": "Verifies the displayed distribution time of the company announcement."
+      },
+      {
+        "source_type": "primary_company_board_statement",
+        "title": "Statement From NVIDIA Board of Directors",
+        "date": "2026-11-08",
+        "url": "https://nvidianews.nvidia.com/news/statement-from-nvidia-board-of-directors",
+        "available_by_forecast_cutoff": true
+      },
+      {
+        "source_type": "primary_company_message",
+        "title": "A Message to Our Company",
+        "date": "2026-11-08",
+        "url": "https://nvidianews.nvidia.com/news/a-message-to-our-company",
+        "available_by_forecast_cutoff": true
+      },
+      {
+        "source_type": "news_report",
+        "publisher": "Reuters",
+        "title": "'No ordinary CEO': Why the AI race cannot do without Nvidia's Jensen Huang",
+        "date": "2026-11-09",
+        "url": "https://www.reuters.com/business/media-telecom/no-ordinary-ceo-why-ai-race-cannot-do-without-nvidias-jensen-huang-2026-11-09/",
+        "available_by_forecast_cutoff": true,
+        "use": "Background on Huang's organisational influence, share ownership, voting rights, and the absence of a publicly disclosed succession plan."
+      },
+      {
+        "source_type": "regulatory_filing_retrospective_verification_only",
+        "title": "NVIDIA Corporation Form 8-K, accession 0001045810-26-000082",
+        "date": "2026-11-12",
+        "accepted_at": "2026-11-12T08:52:41-05:00",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000082/nvda-20261111.htm",
+        "available_by_forecast_cutoff": false,
+        "use": "Retrospective verification only. The filing confirms the Board's 11 November decision but was accepted after the 08:49 forecast cutoff; do not include it in the Jev state."
+      }
+    ],
+    "post_cutoff_information_excluded": [
+      {
+        "date": "2026-11-12",
+        "description": "The Form 8-K confirming that the Board accepted the resignation on 11 November was accepted by the SEC at 08:52:41 ET, after the forecast cutoff. It is retained for researcher verification only."
+      },
+      {
+        "date": "2026-11-23",
+        "description": "NVIDIA subsequently announced Huang's reinstatement as President, CEO, and Board director. This is a later event and must not be included in N13's state; it is treated as a separate case where appropriate."
+      },
+      {
+        "date": "2026-12-07",
+        "description": "A later NVIDIA Form 8-K stated that Huang resigned due to violations of the company's Code of Conduct and Conflict of Interest Policy. This retrospective explanation was not available at the 12 November forecast cutoff and is excluded from N13's state.",
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000100/nvda-20261207.htm"
+      }
+    ],
+    "revision_notes": [
+      "Removed the unsupported assertion that ten independent directors remained after Huang's departure; this detail was not established by the sources used for the revised case.",
+      "Removed the named third-party allegation concerning 'Alice Huang' and the assertion that she was a Chinese intelligence operative. The selected primary sources do not establish that claim. The revised case instead records NVIDIA's own 8 November statement about an investigation into reported foreign-intelligence targeting, without presenting the underlying allegation as proven.",
+      "Removed the assertion that the resignation was caused by export-control compliance issues. The 12 November announcement did not state a reason for the resignation. The later 7 December SEC explanation is explicitly excluded from the model input.",
+      "Replaced non-specific source links to generic MarketScreener and New York Times homepages with retrievable, dated primary sources and a specific Reuters report.",
+      "Clarified that the information cutoff is 08:49 ET, one minute after the 08:48 ET announcement; the 08:52:41 ET SEC filing is excluded from the model input and retained solely for retrospective verification.",
+      "Removed the post-cutoff SEC filing reference from the model-visible state. Post-cutoff filings and later developments remain in researcher-side audit metadata only; the Jev request must contain only state and questions.",
+      "Clarified the event chronology: the Board's investigation statement was issued on Sunday 8 November 2026; Huang's resignation was publicly announced on Thursday 12 November 2026; Friday 13 November was the following trading session."
+    ],
+    "retrieved_at": "2026-12-16",
+    "pre_cutoff_market_context": {
+      "observation": "A contemporaneous market report stated that NVDA was down 8.48% relative to the 11 November close at 08:47 ET on 12 November, one minute before the announced 08:48 ET publication time.",
+      "source_url": "https://www.stocktitan.net/articles/stock-market-today-live-november-12-2026",
+      "source_type": "secondary_market_data_report",
+      "use": "Researcher-side timing and interpretation note only. This observation is not added to the Jev state. It illustrates that material price movement had already occurred before the 08:49 ET forecast cutoff.",
+      "forecast_cutoff_implication": "The 11 November close-to-12 November close return includes pre-cutoff movement and must not be used as the target for the 08:49 ET Jev forecast."
+    },
+    "calendar_context": {
+      "investigation_statement_date": "2026-11-08",
+      "investigation_statement_day": "Sunday",
+      "public_resignation_announcement_date": "2026-11-12",
+      "public_resignation_announcement_day": "Thursday",
+      "following_regular_trading_session_date": "2026-11-13",
+      "following_regular_trading_session_day": "Friday",
+      "clarification": "The Board's investigation statement was issued on Sunday 8 November 2026. Huang's resignation was publicly announced on Thursday 12 November 2026, before that day's regular US market session. Friday 13 November was the following trading session. The Sunday investigation statement and the Thursday resignation announcement are separate events."
+    }
+  },
+  "market_evaluation_window": {
+    "window_label": "first_regular_session_after_public_announcement",
+    "role": "primary_forecast_evaluation",
+    "start": "2026-11-12T09:30:00-05:00",
+    "end": "2026-11-12T16:00:00-05:00",
+    "time_zone": "America/New_York",
+    "start_definition": "The official regular-session opening price on 12 November 2026.",
+    "end_definition": "The official regular-session closing price on 12 November 2026.",
+    "relative_return_definition": "NVDA's percentage price return from the 12 November regular-session open to the regular-session close minus the S&P 500 price index's percentage change over the same interval, expressed in percentage points.",
+    "price_basis": "Price return, not total return. Use the official regular-session opening and closing observations for both instruments, rather than assuming that the first or last one-minute bar necessarily equals the official opening or closing price.",
+    "window_rationale": "The NVIDIA announcement was distributed at 08:48 ET and the forecast cutoff is 08:49 ET. The regular session began at 09:30 ET, so the selected open-to-close interval begins after the forecast cutoff and contains no price movement that predates the forecast. It measures the first regular-session price performance available for evaluation after the model's forecast was made.",
+    "interpretation_limit": "This window excludes the substantial pre-market repricing that had already occurred before the 08:49 ET forecast cutoff. It therefore does not measure the full event-day repricing from the previous close. It also does not isolate the causal effect of the resignation from other information and market movements during the regular session."
+  },
+  "evaluation_data_sources": [
+    {
+      "source_type": "historical_market_data",
+      "instrument": "NVIDIA Corporation (NVDA)",
+      "provider": "Yahoo Finance",
+      "url": "https://finance.yahoo.com/quote/NVDA/history/",
+      "use": "Evaluation data only; realised prices and returns are not included in the state or questions submitted to Jev."
+    },
+    {
+      "source_type": "historical_market_data",
+      "instrument": "S&P 500 price index (^SPX)",
+      "provider": "Yahoo Finance",
+      "url": "https://finance.yahoo.com/quote/%5ESPX/history/",
+      "use": "Evaluation data only; realised index levels and returns are not included in the state or questions submitted to Jev."
+    }
+  ],
+  "state": "As of 08:49 Eastern Time on 12 November 2026, before the regular US equity market opened, NVIDIA's 08:48 announcement stated that Jensen Huang had resigned as President, Chief Executive Officer, and a member of the Board of Directors, effective immediately. Colette M. Kress, NVIDIA's Executive Vice President and Chief Financial Officer, had agreed to serve as interim CEO while retaining her CFO responsibilities until a permanent successor was named; the Board said it would consider internal and external candidates. NVIDIA also announced that Harvey C. Jones had been appointed its first-ever Chair of the Board. The announcement followed two public communications from NVIDIA on 8 November. The Board had stated that it was initiating an independent investigation in light of recent reporting that Huang had been the target of a foreign-intelligence effort. The Board said it had no reason to believe that national security or NVIDIA secrets had been compromised, and that Huang supported and would cooperate with the review. In a separate message to employees that day, Huang apologized for infidelity and the harm caused to his family and colleagues, and said he would cooperate with the investigation. Reuters reported on 9 November that more than 60 executives reported directly to Huang, that he held approximately 3.6% of NVIDIA's shares without special voting shares, and that the company had not publicly disclosed a succession plan. NVIDIA's 12 November announcement did not state a reason for Huang's resignation.",
+  "reference_assessment": {},
+  "reference_rationale": "Realised NVDA and S&P 500 prices, returns, and reference labels are maintained separately from the model input. Only the state and questions are submitted to Jev; source_data, market_evaluation_window, supplementary_market_evaluation_windows, evaluation_data_sources, reference_assessment, and reference_rationale are researcher-side documentation and must not be serialised into the Jev request. The primary forecast target is the 12 November regular-session open-to-close relative price return. The session opens at 09:30 ET, after the 08:49 ET forecast cutoff, so the target contains no price movement predating the forecast. The 11 November close-to-12 November close measure is retained as a descriptive event-day repricing measure only; it is not used to score Jev because it includes pre-cutoff price movements. The 12 November close-to-13 November close measure is retained as a supplementary second-session measure only. This is a retrospective case: excluding realised outcomes and researcher-side market observations from the request does not rule out prior model knowledge of the event or subsequent developments.",
+  "questions": [
+    {
+      "id": "market_reaction_forecast",
+      "type": "choice",
+      "text": "Using only the supplied state, predict NVDA's performance relative to the S&P 500 from the 12 November 2026 regular-session open to the regular-session close. Define relative return as NVDA's percentage price return from the official regular-session opening price to the official regular-session closing price minus the S&P 500 price index's percentage change over the same interval, expressed in percentage points.",
+      "options": [
+        {
+          "label": "outperform",
+          "description": "Relative return is greater than +0.50 percentage points."
+        },
+        {
+          "label": "in_line",
+          "description": "Relative return is between -0.50 and +0.50 percentage points, inclusive."
+        },
+        {
+          "label": "underperform",
+          "description": "Relative return is less than -0.50 percentage points."
+        }
+      ]
+    },
+    {
+      "id": "reaction_magnitude_forecast",
+      "type": "score",
+      "text": "Using only the supplied state, predict the absolute magnitude of NVDA's relative return from the 12 November 2026 regular-session open to the regular-session close. Define relative return as NVDA's percentage price return from the official regular-session opening price to the official regular-session closing price minus the S&P 500 price index's percentage change over the same interval, expressed in percentage points. Ignore the direction of the difference.",
+      "levels": [
+        "Low: absolute relative return is no more than 0.50 percentage points.",
+        "Moderate: absolute relative return is greater than 0.50 but less than 1.50 percentage points.",
+        "High: absolute relative return is at least 1.50 percentage points."
+      ]
+    },
+    {
+      "id": "outperformance_forecast",
+      "type": "noul",
+      "text": "Using only the supplied state, estimate the probability that NVDA's percentage price return from the 12 November 2026 regular-session open to the regular-session close exceeds the S&P 500 price index's percentage change over the same interval by any amount.",
+      "criteria": {
+        "yes": "NVDA's percentage price return from the official 12 November regular-session opening price to the official regular-session closing price is strictly greater than the S&P 500 price index's percentage change over the same interval.",
+        "no": "NVDA's percentage price return from the official 12 November regular-session opening price to the official regular-session closing price is less than or equal to the S&P 500 price index's percentage change over the same interval."
+      }
+    }
+  ],
+  "supplementary_market_evaluation_windows": [
+    {
+      "window_label": "announcement_date_close_to_close_return",
+      "role": "descriptive_event_day_measure_not_used_to_score_the_jev_forecast",
+      "start": "2026-11-11T16:00:00-05:00",
+      "end": "2026-11-12T16:00:00-05:00",
+      "time_zone": "America/New_York",
+      "start_definition": "The official regular-session closing price on 11 November 2026, the trading session before the public announcement.",
+      "end_definition": "The official regular-session closing price on 12 November 2026, the date of the public announcement.",
+      "relative_return_definition": "NVDA's percentage price return from the 11 November close to the 12 November close minus the S&P 500 price index's percentage change over the same interval, expressed in percentage points.",
+      "price_basis": "Price return, not total return; use official regular-session closing prices for both instruments.",
+      "interpretation_limit": "This interval describes NVDA's and the S&P 500's close-to-close price changes on the date of the public resignation announcement. It includes price movements before the 08:49 ET forecast cutoff, including pre-market trading and reactions to earlier reporting; it is therefore not a valid target for scoring a forecast made at 08:49 ET and cannot be interpreted as the isolated causal effect of the resignation announcement."
+    },
+    {
+      "window_label": "second_regular_session_after_announcement",
+      "role": "supplementary_second_session_measure_not_used_to_score_the_primary_jev_forecast",
+      "start": "2026-11-12T16:00:00-05:00",
+      "end": "2026-11-13T16:00:00-05:00",
+      "time_zone": "America/New_York",
+      "start_definition": "The official regular-session closing price on 12 November 2026.",
+      "end_definition": "The official regular-session closing price on 13 November 2026, the next trading session.",
+      "relative_return_definition": "NVDA's percentage price return from the 12 November close to the 13 November close minus the S&P 500 price index's percentage change over the same interval, expressed in percentage points.",
+      "price_basis": "Price return, not total return; use official regular-session closing prices for both instruments.",
+      "interpretation_limit": "This measures performance during the second regular trading session after the public announcement, not the initial market reaction. It is not the primary Jev forecast target."
+    }
+  ]
+}
